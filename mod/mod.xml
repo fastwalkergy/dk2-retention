@@ -1,6 +1,6 @@
 <Mod
 	title="Close Retention - CQB Pistol Stance"
-	description="[b]Close Retention - CQB Pistol Stance[/b] brings a close-quarters pistol retention stance, restrained muzzle control and melee variants to Door Kickers 2.
+	description="[b]Close Retention - CQB Pistol Stance[/b] brings a close-quarters pistol retention stance, restrained muzzle control and left-hand melee variants to Door Kickers 2.
 
 [h1]Requirements[/h1]
 Requires the Door Kickers 2 Modloader (dk2ml): https://github.com/gabrweu/doorkickers-modloader/releases
@@ -9,17 +9,17 @@ After enabling the mod, quit the game completely and start it again. The restart
 [h1]Features[/h1]
 [list]
 [*][b]2m close-retention stance (v2):[/b] when a visible enemy with clear line of sight is within 2m, the pistol is pulled back to the right side of the ribs with a slight inward tilt, relaxed elbows and unchanged shoulders; a 0.3m hysteresis keeps the stance stable, and the vanilla aim pose returns once the enemy leaves.
-[*][b]Wall and doorway compact stance:[/b] while in the retention stance, a nearby wall or doorway on the navigation grid switches to a tighter gun-side hold with a slightly inward muzzle and hysteresis so doorframes do not flicker.
-[*][b]Full moveset coverage:[/b] idle, movement, strafing, crouch, door open/kick, fire, reload and melee all use retention animations; retention reload keeps the original events; sprint uses the vanilla animation.
-[*][b]Randomized melee:[/b] the left hand uses an outward push-off or a swing while the right hand keeps the retention aim; the style and trigger chance can be configured, and custom melee can be disabled.
-[*][b]Post-push aim follow-up:[/b] after a melee command on a nearby enemy, the trooper briefly keeps the muzzle trained on the nearest visible hostile.
-[*][b]Surrendered-target muzzle control:[/b] when a visible, line-of-sight surrendered enemy (including regular soldiers surrendered by effects such as Light Blind) or controllable enemy (HVT, etc.) is within 2m and within a ±20° front cone, and no other hostile trooper is within 5m, the pistol points at the best-scoring (distance and facing) target with a slight downward pitch; if a teammate passes near the muzzle line, the muzzle eases down and away until the teammate clears.
-[*][b]No weapon data changes:[/b] a native dk2ml plugin swaps animation sets at runtime without touching weapon templates, stats or equipment XML; shield+pistol and similar combined sets are skipped.
+[*][b]Wall and doorway compact stance:[/b] while in the retention stance, a nearby wall or doorway detected on the navigation grid switches to a tighter gun-side hold with a slightly inward muzzle and hysteresis so doorframes do not flicker; if the obstruction check is unavailable, the normal v2 stance is used.
+[*][b]Full moveset coverage:[/b] idle, movement, backpedal, strafing, crouch, door open/kick, fire, reload and melee use retention animations; reload keeps the original animation events; sprint uses the vanilla animation.
+[*][b]Left-hand melee variants:[/b] randomized push-off (fist) or swing (whip) while the right hand, torso and legs stay in the retention stance; style, per-trooper trigger chance and an off switch are configurable.
+[*][b]Post-push aim follow-up:[/b] after a melee command on a nearby enemy, the muzzle briefly stays trained on the nearest visible hostile; this is a client aim enhancement and does not change suppression, stun or damage.
+[*][b]Surrendered-target muzzle control:[/b] when a visible, line-of-sight surrendered enemy (including regular soldiers surrendered by effects such as Light Blind) or controllable enemy (HVT, etc.) is within 2m and within a ±20° front cone, and no other hostile trooper is within 5m, the pistol points at the best-scoring (distance and facing) target with a slight downward pitch and target-switch hysteresis. Surrendered or controllable targets count as retention triggers only within 2m and the ±20° front cone, with no exit hysteresis. If a teammate passes within about 3m inside a 22° cone around the muzzle line, the muzzle smoothly eases down and turns away until the teammate clears.
+[*][b]Fail-open and no weapon changes:[/b] a native dk2ml plugin swaps animation sets at runtime without touching weapon templates, stats or equipment XML; shield+pistol and similar combined sets are skipped; missing animation sets or initialization failures leave vanilla animations and shooting intact.
 [/list]
 
 [h1]Settings[/h1]
 On first run the mod creates dk2ml\dk2_retention\settings.ini ([retention] section):
-closeRangeMeters=2.0 (trigger range, 0.1-15 m)
+closeRangeMeters=2.0 (trigger distance, 0.1-15 m)
 rangeHysteresisMeters=0.3 (exit hysteresis, m)
 mode=auto|always|off (auto by distance; always locks the retention stance; off disables all effects)
 poseStyle=v2|classic (retention animation style; classic kept as fallback)
@@ -27,18 +27,18 @@ meleeStyle=random|fist|whip|off (random / left-hand push-off / left-hand swing /
 meleeChance=100 (0-100 custom melee chance per trooper)
 postPushAim=true|false (post-push aim follow-up)
 wallCover=true|false (wall and doorway compact stance)
-surrenderedAim=true|false (surrendered-target muzzle control)
+surrenderedAim=true|false (surrendered-target muzzle control and clearance)
 teammateClearance=true|false (ease the muzzle away when a teammate passes)
 excludeWeapons=weapon1|weapon2 (exclude by equipment name)"
 	author="GYXS"
 	tags="Equipment"
 	changeNotes="Initial release
-- 2m close-retention stance (v2) with movement, crouch, door, reload and melee coverage; sprint remains vanilla
+- 2m close-retention stance (v2) with movement, backpedal, strafe, crouch, door, fire, reload and melee coverage; sprint remains vanilla
 - Wall and doorway compact retention stance with enter/exit hysteresis
-- Outward push-off and swing melee with configurable style, chance and off switch
+- Left-hand push-off and swing melee variants with configurable style, per-trooper chance and off switch
 - Post-push aim follow-up on the nearest visible hostile
-- Surrendered-target muzzle control with multi-target scoring, distance/facing preference and teammate muzzle clearance
-- Native dk2ml runtime animation-set swap; no weapon data or equipment XML changes"
+- Surrendered-target muzzle control with multi-target scoring and teammate muzzle clearance
+- Fail-open native dk2ml runtime animation-set swap; no weapon data or equipment XML changes"
 	languageMod=""
 	gameVersion="116"
 />
