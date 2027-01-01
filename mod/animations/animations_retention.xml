@@ -1,0 +1,243 @@
+<Animations>
+
+	<Animation name="retention_idle" loop="true">
+		<File name="data/animations/khm/retention/idle_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_walk_f" speedSyncWithUnit="2.4" loop="true">
+		<File name="data/animations/khm/retention/walk_front_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_walk_b" speedSyncWithUnit="2.4" loop="true">
+		<File name="data/animations/khm/retention/walk_back_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_walk_l" speedSyncWithUnit="1.5" loop="true">
+		<File name="data/animations/khm/retention/walk_left_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_walk_r" speedSyncWithUnit="1.5" loop="true">
+		<File name="data/animations/khm/retention/walk_right_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_fire" loop="false">
+		<File name="data/animations/khm/retention/fire_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_crouch_idle" loop="true">
+		<File name="data/animations/khm/retention/crouch_idle_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_crouch_walk" loop="true">
+		<File name="data/animations/khm/retention/crouch_walk_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_crouch_walk_b" speed="-1.0" loop="true">
+		<File name="data/animations/khm/retention/crouch_walk_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_crouch_down">
+		<File name="data/animations/khm/retention/crouch_transition_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_crouch_up" speed="-1.0f">
+		<File name="data/animations/khm/retention/crouch_transition_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_opendoor">
+		<File name="data/animations/khm/retention/door_open_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_opendoor_l">
+		<File name="data/animations/khm/retention/door_open_left_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_opendoor_r">
+		<File name="data/animations/khm/retention/door_open_right_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_kickdoor">
+		<File name="data/animations/khm/retention/door_kick_aim.khm"/>
+		<Event frame="22"/>
+	</Animation>
+
+	<Animation name="retention_reload">
+		<File name="data/animations/khm/retention/reload_aim.khm"/>
+		<Event frame="0"/>
+	</Animation>
+
+	<Animation name="retention_melee_fist" loop="false">
+		<File name="data/animations/khm/retention/melee_fist_aim.khm"/>
+		<Event frame="7"/>
+	</Animation>
+
+	<Animation name="retention_melee_whip" loop="false">
+		<File name="data/animations/khm/retention/melee_whip_aim.khm"/>
+		<Event frame="7"/>
+	</Animation>
+
+	<Animation name="retention_v2_idle" loop="true">
+		<File name="data/animations/khm/retention/v2_idle_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_walk_f" speedSyncWithUnit="2.4" loop="true">
+		<File name="data/animations/khm/retention/v2_walk_front_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_walk_b" speedSyncWithUnit="2.4" loop="true">
+		<File name="data/animations/khm/retention/v2_walk_back_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_walk_l" speedSyncWithUnit="1.5" loop="true">
+		<File name="data/animations/khm/retention/v2_walk_left_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_walk_r" speedSyncWithUnit="1.5" loop="true">
+		<File name="data/animations/khm/retention/v2_walk_right_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_fire" loop="false">
+		<File name="data/animations/khm/retention/v2_fire_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_crouch_idle" loop="true">
+		<File name="data/animations/khm/retention/v2_crouch_idle_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_crouch_walk" loop="true">
+		<File name="data/animations/khm/retention/v2_crouch_walk_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_crouch_walk_b" speed="-1.0" loop="true">
+		<File name="data/animations/khm/retention/v2_crouch_walk_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_crouch_down">
+		<File name="data/animations/khm/retention/v2_crouch_transition_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_crouch_up" speed="-1.0f">
+		<File name="data/animations/khm/retention/v2_crouch_transition_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_opendoor">
+		<File name="data/animations/khm/retention/v2_door_open_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_opendoor_l">
+		<File name="data/animations/khm/retention/v2_door_open_left_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_opendoor_r">
+		<File name="data/animations/khm/retention/v2_door_open_right_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2_kickdoor">
+		<File name="data/animations/khm/retention/v2_door_kick_aim.khm"/>
+		<Event frame="22"/>
+	</Animation>
+
+	<Animation name="retention_v2_reload">
+		<File name="data/animations/khm/retention/v2_reload_aim.khm"/>
+		<Event frame="0"/>
+	</Animation>
+
+	<Animation name="retention_v2_melee_fist" loop="false">
+		<File name="data/animations/khm/retention/v2_melee_fist_aim.khm"/>
+		<Event frame="7"/>
+	</Animation>
+
+	<Animation name="retention_v2_melee_whip" loop="false">
+		<File name="data/animations/khm/retention/v2_melee_whip_aim.khm"/>
+		<Event frame="7"/>
+	</Animation>
+
+	<Animation name="retention_v2c_idle" loop="true">
+		<File name="data/animations/khm/retention/v2c_idle_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_walk_f" speedSyncWithUnit="2.4" loop="true">
+		<File name="data/animations/khm/retention/v2c_walk_front_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_walk_b" speedSyncWithUnit="2.4" loop="true">
+		<File name="data/animations/khm/retention/v2c_walk_back_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_walk_l" speedSyncWithUnit="1.5" loop="true">
+		<File name="data/animations/khm/retention/v2c_walk_left_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_walk_r" speedSyncWithUnit="1.5" loop="true">
+		<File name="data/animations/khm/retention/v2c_walk_right_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_fire" loop="false">
+		<File name="data/animations/khm/retention/v2c_fire_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_crouch_idle" loop="true">
+		<File name="data/animations/khm/retention/v2c_crouch_idle_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_crouch_walk" loop="true">
+		<File name="data/animations/khm/retention/v2c_crouch_walk_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_crouch_walk_b" speed="-1.0" loop="true">
+		<File name="data/animations/khm/retention/v2c_crouch_walk_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_crouch_down">
+		<File name="data/animations/khm/retention/v2c_crouch_transition_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_crouch_up" speed="-1.0f">
+		<File name="data/animations/khm/retention/v2c_crouch_transition_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_opendoor">
+		<File name="data/animations/khm/retention/v2c_door_open_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_opendoor_l">
+		<File name="data/animations/khm/retention/v2c_door_open_left_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_opendoor_r">
+		<File name="data/animations/khm/retention/v2c_door_open_right_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_v2c_kickdoor">
+		<File name="data/animations/khm/retention/v2c_door_kick_aim.khm"/>
+		<Event frame="22"/>
+	</Animation>
+
+	<Animation name="retention_v2c_reload">
+		<File name="data/animations/khm/retention/v2c_reload_aim.khm"/>
+		<Event frame="0"/>
+	</Animation>
+
+	<Animation name="retention_v2c_melee_fist" loop="false">
+		<File name="data/animations/khm/retention/v2c_melee_fist_aim.khm"/>
+		<Event frame="7"/>
+	</Animation>
+
+	<Animation name="retention_v2c_melee_whip" loop="false">
+		<File name="data/animations/khm/retention/v2c_melee_whip_aim.khm"/>
+		<Event frame="7"/>
+	</Animation>
+
+</Animations>

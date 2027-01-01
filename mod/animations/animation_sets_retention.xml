@@ -1,0 +1,207 @@
+<AnimationSets>
+
+	<AnimationSet name="pistol_retention_base" inherit="pistol">
+		<Animation handle="idle" name="retention_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_idle"/>
+		<Animation handle="walk" name="retention_walk_f"/>
+		<Animation handle="walk_b" name="retention_walk_b"/>
+		<Animation handle="strafe_l" name="retention_walk_l"/>
+		<Animation handle="strafe_r" name="retention_walk_r"/>
+		<Animation handle="fire" name="retention_fire"/>
+		<Animation handle="fire_crouched" name="retention_fire"/>
+		<Animation handle="idle_crouch" name="retention_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_crouch_up"/>
+		<Animation handle="opendoor" name="retention_opendoor"/>
+		<Animation handle="opendoor_l" name="retention_opendoor_l"/>
+		<Animation handle="opendoor_r" name="retention_opendoor_r"/>
+		<Animation handle="kickdoor" name="retention_kickdoor"/>
+		<Animation handle="reload" name="retention_reload"/>
+		<Animation handle="reloadempty" name="retention_reload"/>
+	</AnimationSet>
+
+	<AnimationSet name="pistol_retention" inherit="pistol">
+		<Animation handle="idle" name="retention_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_idle"/>
+		<Animation handle="walk" name="retention_walk_f"/>
+		<Animation handle="walk_b" name="retention_walk_b"/>
+		<Animation handle="strafe_l" name="retention_walk_l"/>
+		<Animation handle="strafe_r" name="retention_walk_r"/>
+		<Animation handle="fire" name="retention_fire"/>
+		<Animation handle="fire_crouched" name="retention_fire"/>
+		<Animation handle="idle_crouch" name="retention_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_crouch_up"/>
+		<Animation handle="opendoor" name="retention_opendoor"/>
+		<Animation handle="opendoor_l" name="retention_opendoor_l"/>
+		<Animation handle="opendoor_r" name="retention_opendoor_r"/>
+		<Animation handle="kickdoor" name="retention_kickdoor"/>
+		<Animation handle="reload" name="retention_reload"/>
+		<Animation handle="reloadempty" name="retention_reload"/>
+		<Animation handle="melee" name="retention_melee_fist"/>
+	</AnimationSet>
+
+	<AnimationSet name="pistol_retention_whip" inherit="pistol">
+		<Animation handle="idle" name="retention_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_idle"/>
+		<Animation handle="walk" name="retention_walk_f"/>
+		<Animation handle="walk_b" name="retention_walk_b"/>
+		<Animation handle="strafe_l" name="retention_walk_l"/>
+		<Animation handle="strafe_r" name="retention_walk_r"/>
+		<Animation handle="fire" name="retention_fire"/>
+		<Animation handle="fire_crouched" name="retention_fire"/>
+		<Animation handle="idle_crouch" name="retention_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_crouch_up"/>
+		<Animation handle="opendoor" name="retention_opendoor"/>
+		<Animation handle="opendoor_l" name="retention_opendoor_l"/>
+		<Animation handle="opendoor_r" name="retention_opendoor_r"/>
+		<Animation handle="kickdoor" name="retention_kickdoor"/>
+		<Animation handle="reload" name="retention_reload"/>
+		<Animation handle="reloadempty" name="retention_reload"/>
+		<Animation handle="melee" name="retention_melee_whip"/>
+	</AnimationSet>
+
+	<AnimationSet name="pistol_retention_v2_base" inherit="pistol">
+		<Animation handle="idle" name="retention_v2_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_v2_idle"/>
+		<Animation handle="walk" name="retention_v2_walk_f"/>
+		<Animation handle="walk_b" name="retention_v2_walk_b"/>
+		<Animation handle="strafe_l" name="retention_v2_walk_l"/>
+		<Animation handle="strafe_r" name="retention_v2_walk_r"/>
+		<Animation handle="fire" name="retention_v2_fire"/>
+		<Animation handle="fire_crouched" name="retention_v2_fire"/>
+		<Animation handle="idle_crouch" name="retention_v2_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_v2_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_v2_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_v2_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_v2_crouch_up"/>
+		<Animation handle="opendoor" name="retention_v2_opendoor"/>
+		<Animation handle="opendoor_l" name="retention_v2_opendoor_l"/>
+		<Animation handle="opendoor_r" name="retention_v2_opendoor_r"/>
+		<Animation handle="kickdoor" name="retention_v2_kickdoor"/>
+		<Animation handle="reload" name="retention_v2_reload"/>
+		<Animation handle="reloadempty" name="retention_v2_reload"/>
+	</AnimationSet>
+
+	<AnimationSet name="pistol_retention_v2" inherit="pistol">
+		<Animation handle="idle" name="retention_v2_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_v2_idle"/>
+		<Animation handle="walk" name="retention_v2_walk_f"/>
+		<Animation handle="walk_b" name="retention_v2_walk_b"/>
+		<Animation handle="strafe_l" name="retention_v2_walk_l"/>
+		<Animation handle="strafe_r" name="retention_v2_walk_r"/>
+		<Animation handle="fire" name="retention_v2_fire"/>
+		<Animation handle="fire_crouched" name="retention_v2_fire"/>
+		<Animation handle="idle_crouch" name="retention_v2_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_v2_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_v2_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_v2_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_v2_crouch_up"/>
+		<Animation handle="opendoor" name="retention_v2_opendoor"/>
+		<Animation handle="opendoor_l" name="retention_v2_opendoor_l"/>
+		<Animation handle="opendoor_r" name="retention_v2_opendoor_r"/>
+		<Animation handle="kickdoor" name="retention_v2_kickdoor"/>
+		<Animation handle="reload" name="retention_v2_reload"/>
+		<Animation handle="reloadempty" name="retention_v2_reload"/>
+		<Animation handle="melee" name="retention_v2_melee_fist"/>
+	</AnimationSet>
+
+	<AnimationSet name="pistol_retention_v2_whip" inherit="pistol">
+		<Animation handle="idle" name="retention_v2_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_v2_idle"/>
+		<Animation handle="walk" name="retention_v2_walk_f"/>
+		<Animation handle="walk_b" name="retention_v2_walk_b"/>
+		<Animation handle="strafe_l" name="retention_v2_walk_l"/>
+		<Animation handle="strafe_r" name="retention_v2_walk_r"/>
+		<Animation handle="fire" name="retention_v2_fire"/>
+		<Animation handle="fire_crouched" name="retention_v2_fire"/>
+		<Animation handle="idle_crouch" name="retention_v2_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_v2_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_v2_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_v2_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_v2_crouch_up"/>
+		<Animation handle="opendoor" name="retention_v2_opendoor"/>
+		<Animation handle="opendoor_l" name="retention_v2_opendoor_l"/>
+		<Animation handle="opendoor_r" name="retention_v2_opendoor_r"/>
+		<Animation handle="kickdoor" name="retention_v2_kickdoor"/>
+		<Animation handle="reload" name="retention_v2_reload"/>
+		<Animation handle="reloadempty" name="retention_v2_reload"/>
+		<Animation handle="melee" name="retention_v2_melee_whip"/>
+	</AnimationSet>
+
+	<AnimationSet name="pistol_retention_v2_cover_base" inherit="pistol">
+		<Animation handle="idle" name="retention_v2c_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_v2c_idle"/>
+		<Animation handle="walk" name="retention_v2c_walk_f"/>
+		<Animation handle="walk_b" name="retention_v2c_walk_b"/>
+		<Animation handle="strafe_l" name="retention_v2c_walk_l"/>
+		<Animation handle="strafe_r" name="retention_v2c_walk_r"/>
+		<Animation handle="fire" name="retention_v2c_fire"/>
+		<Animation handle="fire_crouched" name="retention_v2c_fire"/>
+		<Animation handle="idle_crouch" name="retention_v2c_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_v2c_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_v2c_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_v2c_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_v2c_crouch_up"/>
+		<Animation handle="opendoor" name="retention_v2c_opendoor"/>
+		<Animation handle="opendoor_l" name="retention_v2c_opendoor_l"/>
+		<Animation handle="opendoor_r" name="retention_v2c_opendoor_r"/>
+		<Animation handle="kickdoor" name="retention_v2c_kickdoor"/>
+		<Animation handle="reload" name="retention_v2c_reload"/>
+		<Animation handle="reloadempty" name="retention_v2c_reload"/>
+	</AnimationSet>
+
+	<AnimationSet name="pistol_retention_v2_cover" inherit="pistol">
+		<Animation handle="idle" name="retention_v2c_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_v2c_idle"/>
+		<Animation handle="walk" name="retention_v2c_walk_f"/>
+		<Animation handle="walk_b" name="retention_v2c_walk_b"/>
+		<Animation handle="strafe_l" name="retention_v2c_walk_l"/>
+		<Animation handle="strafe_r" name="retention_v2c_walk_r"/>
+		<Animation handle="fire" name="retention_v2c_fire"/>
+		<Animation handle="fire_crouched" name="retention_v2c_fire"/>
+		<Animation handle="idle_crouch" name="retention_v2c_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_v2c_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_v2c_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_v2c_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_v2c_crouch_up"/>
+		<Animation handle="opendoor" name="retention_v2c_opendoor"/>
+		<Animation handle="opendoor_l" name="retention_v2c_opendoor_l"/>
+		<Animation handle="opendoor_r" name="retention_v2c_opendoor_r"/>
+		<Animation handle="kickdoor" name="retention_v2c_kickdoor"/>
+		<Animation handle="reload" name="retention_v2c_reload"/>
+		<Animation handle="reloadempty" name="retention_v2c_reload"/>
+		<Animation handle="melee" name="retention_v2c_melee_fist"/>
+	</AnimationSet>
+
+	<AnimationSet name="pistol_retention_v2_cover_whip" inherit="pistol">
+		<Animation handle="idle" name="retention_v2c_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_v2c_idle"/>
+		<Animation handle="walk" name="retention_v2c_walk_f"/>
+		<Animation handle="walk_b" name="retention_v2c_walk_b"/>
+		<Animation handle="strafe_l" name="retention_v2c_walk_l"/>
+		<Animation handle="strafe_r" name="retention_v2c_walk_r"/>
+		<Animation handle="fire" name="retention_v2c_fire"/>
+		<Animation handle="fire_crouched" name="retention_v2c_fire"/>
+		<Animation handle="idle_crouch" name="retention_v2c_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_v2c_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_v2c_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_v2c_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_v2c_crouch_up"/>
+		<Animation handle="opendoor" name="retention_v2c_opendoor"/>
+		<Animation handle="opendoor_l" name="retention_v2c_opendoor_l"/>
+		<Animation handle="opendoor_r" name="retention_v2c_opendoor_r"/>
+		<Animation handle="kickdoor" name="retention_v2c_kickdoor"/>
+		<Animation handle="reload" name="retention_v2c_reload"/>
+		<Animation handle="reloadempty" name="retention_v2c_reload"/>
+		<Animation handle="melee" name="retention_v2c_melee_whip"/>
+	</AnimationSet>
+
+</AnimationSets>

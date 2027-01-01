@@ -1,0 +1,25 @@
+# Builds Release into dist\<name>\ (mod\ + native\<name>.dll) and writes the DLL's SHA-256 to dist\<name>.sha256.txt.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$name = [regex]::Match((Get-Content (Join-Path $root 'CMakeLists.txt') -Raw), 'project\((\w+)').Groups[1].Value
+
+& (Join-Path $PSScriptRoot 'build.ps1')
+$dist = Join-Path $root 'dist'
+$mod = Join-Path $dist $name
+if (Test-Path $mod) { Remove-Item -LiteralPath $mod -Recurse -Force }
+New-Item -ItemType Directory -Force (Join-Path $mod 'native') | Out-Null
+Copy-Item (Join-Path $root 'mod\*') $mod -Recurse
+$dll = Join-Path $mod "native\$name.dll"
+Copy-Item (Join-Path $root "build\$name.dll") $dll
+
+$hash = '{0}  {1}' -f (Get-FileHash $dll -Algorithm SHA256).Hash.ToLower(), (Split-Path $dll -Leaf)
+Set-Content (Join-Path $dist "$name.sha256.txt") $hash
+Write-Host "Mod folder: $mod"
+Write-Host "  $hash"
+
+# An uploaded item's id lives in mods_upload until it's copied back; without it the next upload publishes a new item.
+$uploaded = Join-Path $env:LOCALAPPDATA "KillHouseGames\DoorKickers2\mods_upload\$name\mod.xml"
+$id = if (Test-Path $uploaded) { [regex]::Match((Get-Content $uploaded -Raw), 'ugcId="(\d+)"').Groups[1].Value }
+if ($id -and (Get-Content (Join-Path $root 'mod\mod.xml') -Raw) -notmatch "ugcId=`"$id`"") {
+    Write-Warning "mods_upload\$name\mod.xml has Workshop id $id; put ugcId=`"$id`" in mod\mod.xml."
+}

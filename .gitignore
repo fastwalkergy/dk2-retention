@@ -1,0 +1,43 @@
+# Whitelist: only .gitignore, .clang-format, LICENSE, README.md, GAME_INTERNALS.md, CMakeLists.txt,
+# cmake/, dk2ml/, mod/, src/, tools/ are tracked.
+# Both "/dir" and "/dir/" negations are needed so VS Code's explorer recognizes the folder too.
+/*
+!.gitignore
+!.clang-format
+!/LICENSE
+!/README.md
+!/GAME_INTERNALS.md
+!/CMakeLists.txt
+!/cmake
+!/cmake/
+!/dk2ml
+!/dk2ml/
+!/mod
+!/mod/
+!/src
+!/src/
+!/tools
+!/tools/
+
+# Build artifacts inside allowed folders must never be committed.
+*.obj
+*.lib
+*.exp
+*.pdb
+*.dll
+*.res
+*.rc
+*.exe
+*.tmp
+*.log
+*.bak
+*.swp
+build/
+dist/
+
+# Local review notes and agent instructions (never tracked).
+/REVIEW_NOTES.md
+/AGENTS.md
+
+# Local scratch / discarded files (never tracked).
+/junk/
