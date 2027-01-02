@@ -25,6 +25,7 @@ from .math3d import (
     v_sub,
 )
 from .pose import set_hand_orientation, set_tilted_hand, solve_arm
+from .rifle import generate_rifle_animations
 
 
 def _smoothstep(t):
@@ -327,3 +328,4 @@ def generate_animations(zip_path, out_dir):
     with zipfile.ZipFile(zip_path) as z:
         for profile in PROFILES:
             _generate_profile(z, out_dir, profile)
+        generate_rifle_animations(z, out_dir)

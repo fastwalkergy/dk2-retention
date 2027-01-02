@@ -1,24 +1,33 @@
 <Mod
-	title="Close Retention - CQB Pistol Stance"
-	description="[b]Close Retention - CQB Pistol Stance[/b] brings a close-quarters pistol retention stance, restrained muzzle control and left-hand melee variants to Door Kickers 2.
+	title="Close Retention - CQB Stance"
+	description="[b]说明：[/b]Steam 页面放不下这么多文字，完整说明请前往仓库 README 或用浏览器翻译查看：https://github.com/fastwalkergy/dk2-retention/blob/main/README.md
+
+[b]汉化：[/b]本模组默认英文；需要中文汉化可以订阅 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3864897450]Translation Framework（dk2_i18n）[/url] 插件。
+
+[h1]English[/h1]
+[b]Close Retention - CQB Stance[/b] brings close-quarters pistol retention, rifle Hip/Port retention stances, restrained muzzle control and left-hand melee variants to Door Kickers 2.
 
 [h1]Requirements[/h1]
+[quote]
 Requires the Door Kickers 2 Modloader (dk2ml): https://github.com/gabrweu/doorkickers-modloader/releases
+
 After enabling the mod, quit the game completely and start it again. The restart option in the Mods menu does not load DLL mods.
+[/quote]
 
 [h1]Features[/h1]
 [list]
 [*][b]2m close-retention stance (v2):[/b] when a visible enemy with clear line of sight is within 2m, the pistol is pulled back to the right side of the ribs with a slight inward tilt, relaxed elbows and unchanged shoulders; a 0.3m hysteresis keeps the stance stable, and the vanilla aim pose returns once the enemy leaves.
 [*][b]Wall and doorway compact stance:[/b] while in the retention stance, a nearby wall or doorway detected on the navigation grid switches to a tighter gun-side hold with a slightly inward muzzle and hysteresis so doorframes do not flicker; if the obstruction check is unavailable, the normal v2 stance is used.
+[*][b]Rifle retention (Hip / Port / Random / Auto):[/b] rifleStyle adds waist-side Hip, shoulder-high cross-chest Port, per-trooper Random and Auto modes for rifles/SMGs whose animation set is exactly rifle; weapon stats and equipment XML are untouched. Auto stays vanilla by default: a teammate in the 2m muzzle lane uses standing Port / crouched Hip; a nearby visible surrendered or controllable target in front uses Hip; standing at a door/window action marker uses standing Port / crouched Hip (turning does not cancel an active marker, and transient window markers stay latched while nearby); firing, aiming down sights at a visible active hostile, or a close visible active hostile returns to vanilla shoulder aim.
 [*][b]Full moveset coverage:[/b] idle, movement, backpedal, strafing, crouch, door open/kick, fire, reload and melee use retention animations; reload keeps the original animation events; sprint uses the vanilla animation.
-[*][b]Left-hand melee variants:[/b] randomized push-off (fist) or swing (whip) while the right hand, torso and legs stay in the retention stance; style, per-trooper trigger chance and an off switch are configurable.
+[*][b]Left-hand melee variants:[/b] randomized push-off (fist) or swing (whip) with only the left arm animated while the right hand, torso and legs stay in the retention stance; style, per-trooper trigger chance and an off switch are configurable.
 [*][b]Post-push aim follow-up:[/b] after a melee command on a nearby enemy, the muzzle briefly stays trained on the nearest visible hostile; this is a client aim enhancement and does not change suppression, stun or damage.
 [*][b]Surrendered-target muzzle control:[/b] when a visible, line-of-sight surrendered enemy (including regular soldiers surrendered by effects such as Light Blind) or controllable enemy (HVT, etc.) is within 2m and within a ±20° front cone, and no other hostile trooper is within 5m, the pistol points at the best-scoring (distance and facing) target with a slight downward pitch and target-switch hysteresis. Surrendered or controllable targets count as retention triggers only within 2m and the ±20° front cone, with no exit hysteresis. If a teammate passes within about 3m inside a 22° cone around the muzzle line, the muzzle smoothly eases down and turns away until the teammate clears.
 [*][b]Fail-open and no weapon changes:[/b] a native dk2ml plugin swaps animation sets at runtime without touching weapon templates, stats or equipment XML; shield+pistol and similar combined sets are skipped; missing animation sets or initialization failures leave vanilla animations and shooting intact.
 [/list]
 
 [h1]Settings[/h1]
-On first run the mod creates dk2ml\dk2_retention\settings.ini ([retention] section):
+On first run the mod creates [b]dk2ml\dk2_retention\settings.ini[/b] ([retention] section):
 closeRangeMeters=2.0 (trigger distance, 0.1-15 m)
 rangeHysteresisMeters=0.3 (exit hysteresis, m)
 mode=auto|always|off (auto by distance; always locks the retention stance; off disables all effects)
@@ -29,16 +38,28 @@ postPushAim=true|false (post-push aim follow-up)
 wallCover=true|false (wall and doorway compact stance)
 surrenderedAim=true|false (surrendered-target muzzle control and clearance)
 teammateClearance=true|false (ease the muzzle away when a teammate passes)
-excludeWeapons=weapon1|weapon2 (exclude by equipment name)"
-	author="GYXS"
-	tags="Equipment"
-	changeNotes="Initial release
-- 2m close-retention stance (v2) with movement, backpedal, strafe, crouch, door, fire, reload and melee coverage; sprint remains vanilla
-- Wall and doorway compact retention stance with enter/exit hysteresis
-- Left-hand push-off and swing melee variants with configurable style, per-trooper chance and off switch
-- Post-push aim follow-up on the nearest visible hostile
-- Surrendered-target muzzle control with multi-target scoring and teammate muzzle clearance
-- Fail-open native dk2ml runtime animation-set swap; no weapon data or equipment XML changes"
+rifleStyle=off|hip|port|random|auto (rifle/SMG retention; Auto switches for teammates, surrendered targets and door/window markers, vanilla in combat)
+debugLog=true|false (detailed event logs to dk2ml.log; errors and warnings are always logged)
+excludeWeapons=weapon1|weapon2 (exclude by equipment name)
+
+[b]Credits:[/b] Mod, plugin code and generated animations by GYXS (孤影): https://github.com/fastwalkergy/dk2-retention . Door Kickers 2 Modloader (dk2ml) API by gabrweu: https://github.com/gabrweu/doorkickers-modloader . Door Kickers 2 and its original animations belong to KillHouse Games.
+
+[b]Chinese guide:[/b] https://github.com/fastwalkergy/dk2-retention/blob/main/README.md"
+	author="孤影夜行"
+	tags="Playable Units,Total Conversion,Native DLL code"
+	changeNotes="Close Retention - CQB Stance 更新 / Update
+- 模组更名为 Close Retention - CQB Stance（原 Close Retention - CQB Pistol Stance），同时涵盖手枪与长枪收枪 / Renamed to Close Retention - CQB Stance (formerly Close Retention - CQB Pistol Stance), covering both pistol and rifle retention
+- 新增长枪收枪：腰侧 Hip、跨胸肩上 Port、按队员随机，以及长枪 Auto 自动姿态；仅作用于原版 rifle 动画集的步枪/冲锋枪 / Added rifle retention: waist-side Hip, shoulder-high cross-chest Port, per-trooper Random and rifle Auto for rifles/SMGs using the exact rifle animation set
+- 长枪 Auto 默认原版，按队友走廊、近距投降/可控制目标、门/窗动作标识切换 Hip/Port；开火或交战恢复原版肩射 / Rifle Auto stays vanilla by default, switching Hip/Port for the teammate muzzle lane, nearby surrendered targets and door/window action markers, and returning to vanilla shoulder aim when firing or engaging
+- 新增调试日志设置（默认关闭）；姿态切换日志包含队员 ID、位置和触发原因 / Added Debug logging setting (off by default), with stance-transition logs including trooper ID, position and trigger reason
+- 修复交战时仍切高持枪、门窗标识反复消失导致状态来回切、转向时高切延迟等问题 / Fixed high-ready switching while firing, stance flicker from transient window markers and turn-induced stance trigger delay
+- 2m 近身收枪站姿（v2），覆盖站立、移动、后退、横移、蹲姿、开关门/踹门、开火、换弹和近战；冲刺保持原版 / 2m close-retention stance (v2) with movement, backpedal, strafe, crouch, door, fire, reload and melee coverage; sprint remains vanilla
+- 贴墙与门口收拢姿态，带进入/退出滞回 / Wall and doorway compact retention stance with enter/exit hysteresis
+- 左手推挡与挥拳近战变体，可配置风格、触发概率与关闭开关 / Left-hand push-off and swing melee variants with configurable style, per-trooper chance and off switch
+- 推开后对最近可见敌人的短暂瞄准 / Brief post-push aim follow-up on the nearest visible hostile
+- 投降目标枪口控制、多目标评分与队友让枪口 / Surrendered-target muzzle control with multi-target scoring and teammate muzzle clearance
+- 原生 dk2ml 运行时切换动画集，不修改武器数据或装备 XML；失败保持原版 / Fail-open native dk2ml runtime animation-set swap; no weapon data or equipment XML changes"
 	languageMod=""
 	gameVersion="116"
+	ugcId="3867750426"
 />

@@ -6,12 +6,17 @@
 #include "gameplay/Settings.h"
 
 uint32_t g_pistolHash = 0;
+uint32_t g_rifleHash = 0;
 
 namespace {
 constexpr float kSurrenderFacingDot = 0.93969262f; // cos(20 deg): only aim/retain surrendered targets near body facing
 constexpr float kTeammateClearCos = 0.92718385f;  // cos(22 deg)
 constexpr float kTeammateClearRangeSq = 3.0f * 3.0f;
 constexpr int kPistolFamilyCacheEntries = 16;
+constexpr int kCoverCacheSlots = 32;
+constexpr int kSnapshotEnemySlots = 256;
+constexpr int kSnapshotAllySlots = 64;
+constexpr int kTrooperStateSlots = 64;
 enum SetIndex : int {
     kClassicFist = 0,
     kClassicWhip,
@@ -22,9 +27,10 @@ enum SetIndex : int {
     kV2CoverFist,
     kV2CoverWhip,
     kV2CoverBase,
+    kRifleHip,
+    kRiflePort,
     kSetCount
 };
-constexpr int kCoverCacheSlots = 16;
 constexpr int kAimTableSlots = 16;
 struct PistolFamilyCacheEntry {
     uint32_t hash = 0;
@@ -33,10 +39,53 @@ struct PistolFamilyCacheEntry {
 PistolFamilyCacheEntry g_pistolFamilyCache[kPistolFamilyCacheEntries]{};
 int g_pistolFamilyCacheNext = 0;
 uint64_t g_styleSeed = 0;
+struct SnapshotEnemy {
+    const void* human = nullptr;
+    Vec3 pos{};
+    bool surrendered = false;
+};
+struct SnapshotAlly {
+    const void* human = nullptr;
+    Vec3 pos{};
+};
+struct TrooperStanceCache {
+    const void* human = nullptr;
+    StanceTier tier = StanceTier::None;
+    const StanceSetInfo* info = nullptr;
+    uint32_t lastSeen = 0;
+    bool valid = false;
+};
+SnapshotEnemy g_snapshotEnemies[kSnapshotEnemySlots]{};
+int g_snapshotEnemiesUsed = 0;
+int g_snapshotSurrenderedCount = 0;
+int g_snapshotActiveEnemyCount = 0;
+constexpr int kDoorWindowActionSlots = 32;
+struct DoorWindowActionMarker {
+    uint32_t ownerId = 0;
+    int actionType = 0;
+    Vec3 origin{};
+};
+DoorWindowActionMarker g_doorWindowActions[kDoorWindowActionSlots]{};
+int g_doorWindowActionCount = 0;
+constexpr int kWindowLatchSlots = 64;
+struct WindowLatch {
+    const void* human = nullptr;
+    Vec3 pos{};
+    uint32_t lastFrame = 0;
+    bool valid = false;
+};
+WindowLatch g_windowLatch[kWindowLatchSlots]{};
+SnapshotAlly g_snapshotAllies[kSnapshotAllySlots]{};
+int g_snapshotAlliesUsed = 0;
+TrooperStanceCache g_trooperStance[kTrooperStateSlots]{};
+uint32_t g_frameSerial = 0;
 
 struct CoverCacheEntry {
     const void* human = nullptr;
     bool inCover = false;
+    bool hasPos = false;
+    float lastX = 0.0f;
+    float lastZ = 0.0f;
 };
 CoverCacheEntry g_coverCache[kCoverCacheSlots]{};
 struct TargetChoice {
@@ -93,6 +142,8 @@ StanceSetInfo g_sets[kSetCount] = {
     {"pistol_retention_v2_cover", 0, nullptr, false, false},
     {"pistol_retention_v2_cover_whip", 0, nullptr, false, false},
     {"pistol_retention_v2_cover_base", 0, nullptr, false, false},
+    {"rifle_retention_hip", 0, nullptr, false, false},
+    {"rifle_retention_port", 0, nullptr, false, false},
 };
 
 bool IsExcludedSet(uint32_t hash)
@@ -119,21 +170,10 @@ bool IsPistolFamily(const void* set, int depth)
     return IsPistolFamily(LookupSet(inherit), depth + 1);
 }
 
-bool IsRetentionCandidate(const void* human)
-{
-    if (g_health(human) <= 0.0f)
-        return false;
-    if (g_hiddenInFOW.Resolved() && g_hiddenInFOW(human))
-        return false;
-    return true;
-}
-
-bool HasLineOfSightTo(const void* self, const void* enemy)
+bool HasLineOfSightFrom(const Vec3& from, const void* enemy, const Vec3& to)
 {
     if (!g_HasLineOfSight)
         return true;
-    const Vec3 from = g_origin(self);
-    const Vec3 to = g_origin(enemy);
     const Vec3 eye{from.x, from.y + 1.8f, from.z};
     float dx = to.x - eye.x;
     float dy = (to.y + 1.0f) - eye.y;
@@ -149,7 +189,7 @@ bool HasLineOfSightTo(const void* self, const void* enemy)
 float NearestThreatDistSq(const void* self)
 {
     struct Candidate {
-        const void* enemy;
+        const SnapshotEnemy* enemy;
         float distSq;
     };
     constexpr int kMaxCandidates = 8;
@@ -159,42 +199,37 @@ float NearestThreatDistSq(const void* self)
     const bool hasForward = g_entityForward.Resolved();
     const Vec3 fwd = hasForward ? g_entityForward(self) : Vec3{0.0f, 0.0f, 0.0f};
     const float fwdLen = std::sqrt(fwd.x * fwd.x + fwd.z * fwd.z);
-    EachHuman([&](void* other) {
-        if (other == self || !IsRetentionCandidate(other))
-            return true;
-        void* tmpl = g_entityTemplate(other);
-        if (!tmpl || g_humanType(tmpl) != g_badguy.Get())
-            return true;
-        const Vec3 q = g_origin(other);
+    for (int i = 0; i < g_snapshotEnemiesUsed; ++i) {
+        const SnapshotEnemy& e = g_snapshotEnemies[i];
+        if (e.human == self)
+            continue;
+        const Vec3& q = e.pos;
         const float dx = q.x - p.x;
         const float dz = q.z - p.z;
         const float d = dx * dx + dz * dz;
-        const bool surrendered = (g_isSurrendered.Resolved() && g_isSurrendered(other)) ||
-                                 (g_isControlable.Resolved() && g_isControlable(other));
         float limit = g_closeExitSq;
-        if (surrendered) {
+        if (e.surrendered) {
             limit = g_closeRangeSq;
             const float len = std::sqrt(d);
             if (!hasForward || fwdLen < 1e-4f || len < 1e-4f)
-                return true;
+                continue;
             if ((fwd.x * dx + fwd.z * dz) / (fwdLen * len) < kSurrenderFacingDot)
-                return true;
+                continue;
         }
         if (d > limit)
-            return true;
+            continue;
         if (count < kMaxCandidates) {
-            candidates[count++] = {other, d};
+            candidates[count++] = {&e, d};
         } else {
             int farthest = 0;
-            for (int i = 1; i < count; ++i) {
-                if (candidates[i].distSq > candidates[farthest].distSq)
-                    farthest = i;
+            for (int j = 1; j < count; ++j) {
+                if (candidates[j].distSq > candidates[farthest].distSq)
+                    farthest = j;
             }
             if (d < candidates[farthest].distSq)
-                candidates[farthest] = {other, d};
+                candidates[farthest] = {&e, d};
         }
-        return true;
-    });
+    }
     for (int i = 0; i < count; ++i) {
         for (int j = i + 1; j < count; ++j) {
             if (candidates[j].distSq < candidates[i].distSq) {
@@ -205,16 +240,17 @@ float NearestThreatDistSq(const void* self)
         }
     }
     for (int i = 0; i < count; ++i) {
-        if (HasLineOfSightTo(self, candidates[i].enemy))
+        const SnapshotEnemy* enemy = candidates[i].enemy;
+        if (HasLineOfSightFrom(p, enemy->human, enemy->pos))
             return candidates[i].distSq;
     }
     return 1e30f;
 }
 
-bool NearMovementObstacle(const void* self, float radius)
+bool NearMovementObstacleAt(const Vec3& p, float radius)
 {
     if (!g_pGameCommon.Resolved() || !g_pPathfinder.Resolved() || !g_lineHitsAny.Resolved() ||
-        !g_colMovementBlock.Resolved() || !g_origin.Resolved())
+        !g_colMovementBlock.Resolved())
         return false;
     void* game = *g_pGameCommon;
     if (!game)
@@ -222,7 +258,6 @@ bool NearMovementObstacle(const void* self, float radius)
     void* pathfinder = g_pPathfinder(game);
     if (!pathfinder)
         return false;
-    const Vec3 p = g_origin(self);
     const Vec2 from{p.x, p.z};
     const Vec2 dirs[4] = {{1.0f, 0.0f}, {-1.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, -1.0f}};
     const uint32_t mask = static_cast<uint32_t>(g_colMovementBlock.Get());
@@ -243,15 +278,15 @@ CoverCacheEntry* FindCoverEntry(const void* human)
     return nullptr;
 }
 
-bool ShouldUseCoverStanceImpl(const void* human)
+bool NearCoverObstacleCached(const void* human)
 {
-    if (!g_wallCover || g_poseStyle != PoseStyle::V2 || g_mode == RetentionMode::Off || !human)
-        return false;
     if (!g_pGameCommon.Resolved() || !g_pPathfinder.Resolved() || !g_lineHitsAny.Resolved() ||
-        !g_colMovementBlock.Resolved() || !g_origin.Resolved())
+        !g_colMovementBlock.Resolved() || !g_origin.Resolved() || !human)
         return false;
     constexpr float kEnterRadius = 0.55f;
     constexpr float kExitRadius = 0.80f;
+    constexpr float kPositionEpsilonSq = 0.15f * 0.15f;
+    const Vec3 pos = g_origin(human);
     CoverCacheEntry* entry = FindCoverEntry(human);
     if (!entry) {
         for (CoverCacheEntry& slot : g_coverCache) {
@@ -259,19 +294,36 @@ bool ShouldUseCoverStanceImpl(const void* human)
                 entry = &slot;
                 entry->human = human;
                 entry->inCover = false;
+                entry->hasPos = false;
                 break;
             }
         }
     }
     if (!entry)
-        return NearMovementObstacle(human, kEnterRadius);
+        return NearMovementObstacleAt(pos, kEnterRadius);
+    if (entry->hasPos) {
+        const float dx = pos.x - entry->lastX;
+        const float dz = pos.z - entry->lastZ;
+        if (dx * dx + dz * dz <= kPositionEpsilonSq)
+            return entry->inCover;
+    }
     if (entry->inCover) {
-        if (!NearMovementObstacle(human, kExitRadius))
+        if (!NearMovementObstacleAt(pos, kExitRadius))
             entry->inCover = false;
-    } else if (NearMovementObstacle(human, kEnterRadius)) {
+    } else if (NearMovementObstacleAt(pos, kEnterRadius)) {
         entry->inCover = true;
     }
+    entry->lastX = pos.x;
+    entry->lastZ = pos.z;
+    entry->hasPos = true;
     return entry->inCover;
+}
+
+bool ShouldUseCoverStanceImpl(const void* human)
+{
+    if (!g_wallCover || g_poseStyle != PoseStyle::V2 || g_mode == RetentionMode::Off || !human)
+        return false;
+    return NearCoverObstacleCached(human);
 }
 
 TargetChoice* FindChoice(const void* human)
@@ -369,6 +421,11 @@ bool SurrenderedAimDirection(const void* self, Vec3* dir)
     }
     if (!self || !dir || !g_entityForward.Resolved())
         return false;
+    if (g_snapshotSurrenderedCount == 0) {
+        ClearChoice(self);
+        ClearClearance(self);
+        return false;
+    }
     const Vec3 fwd = g_entityForward(self);
     const float fwdLen = std::sqrt(fwd.x * fwd.x + fwd.z * fwd.z);
     if (fwdLen < 1e-4f)
@@ -388,57 +445,57 @@ bool SurrenderedAimDirection(const void* self, Vec3* dir)
     constexpr float kClearRadiusSq = 5.0f * 5.0f;
     const Vec3 p = g_origin(self);
     bool nearbyThreat = false;
-    EachHuman([&](void* other) {
-        if (other == self || nearbyThreat || g_health(other) <= 0.0f)
-            return true;
-        void* tmpl = g_entityTemplate(other);
-        if (!tmpl)
-            return true;
-        const int type = g_humanType(tmpl);
-        const Vec3 q = g_origin(other);
+    if (g_teammateClearance) {
+        for (int i = 0; i < g_snapshotAlliesUsed; ++i) {
+            const SnapshotAlly& ally = g_snapshotAllies[i];
+            if (ally.human == self || g_health(ally.human) <= 0.0f)
+                continue;
+            const float dx = ally.pos.x - p.x;
+            const float dz = ally.pos.z - p.z;
+            const float distSq = dx * dx + dz * dz;
+            if (distSq <= kTeammateClearRangeSq && friendCount < 8)
+                friends[friendCount++].pos = ally.pos;
+        }
+    }
+    for (int i = 0; i < g_snapshotEnemiesUsed; ++i) {
+        const SnapshotEnemy& e = g_snapshotEnemies[i];
+        if (g_health(e.human) <= 0.0f)
+            continue;
+        if (g_hiddenInFOW.Resolved() && g_hiddenInFOW(e.human))
+            continue;
+        const Vec3& q = e.pos;
         const float dx = q.x - p.x;
         const float dz = q.z - p.z;
         const float distSq = dx * dx + dz * dz;
-        if (type == g_goodguy.Get()) {
-            if (g_teammateClearance && distSq <= kTeammateClearRangeSq && friendCount < 8)
-                friends[friendCount++].pos = q;
-            return true;
-        }
-        if (type != g_badguy.Get())
-            return true;
-        const bool surrendered = (g_isSurrendered.Resolved() && g_isSurrendered(other)) ||
-                                 (g_isControlable.Resolved() && g_isControlable(other));
-        const bool hidden = g_hiddenInFOW.Resolved() && g_hiddenInFOW(other);
-        if (!surrendered) {
-            if (!hidden && distSq <= kClearRadiusSq) {
+        if (!e.surrendered) {
+            if (distSq <= kClearRadiusSq) {
                 nearbyThreat = true;
-                return false;
+                break;
             }
-            return true;
+            continue;
         }
-        if (hidden || distSq < 1e-6f || distSq > g_closeRangeSq)
-            return true;
-        if (!HasLineOfSightTo(self, other))
-            return true;
+        if (distSq < 1e-6f || distSq > g_closeRangeSq)
+            continue;
+        if (!HasLineOfSightFrom(p, e.human, q))
+            continue;
         const float dist = std::sqrt(distSq);
         const float facingDot = (fwd.x * dx + fwd.z * dz) / (fwdLen * dist);
         if (facingDot < kSurrenderFacingDot)
-            return true;
+            continue;
         const float clampedDot = facingDot > 1.0f ? 1.0f : facingDot;
         const float score = dist + std::acos(clampedDot) * 1.2f;
         if (candCount < 8) {
-            cands[candCount++] = {other, score};
+            cands[candCount++] = {e.human, score};
         } else {
             int worst = 0;
-            for (int i = 1; i < candCount; ++i) {
-                if (cands[i].score > cands[worst].score)
-                    worst = i;
+            for (int j = 1; j < candCount; ++j) {
+                if (cands[j].score > cands[worst].score)
+                    worst = j;
             }
             if (score < cands[worst].score)
-                cands[worst] = {other, score};
+                cands[worst] = {e.human, score};
         }
-        return true;
-    });
+    }
     if (nearbyThreat || candCount == 0) {
         ClearChoice(self);
         ClearClearance(self);
@@ -541,10 +598,160 @@ bool SurrenderedAimDirection(const void* self, Vec3* dir)
     return true;
 }
 
+bool IsDoorWindowActionType(int type)
+{
+    const dk2ml::Enum* actions[] = {
+        &g_actionJumpOverObstacle, &g_actionJumpThroughWindow, &g_actionDoorKick, &g_actionDoorOpen,
+        &g_actionDoorClose,        &g_actionCrowbar,          &g_actionDynamicHammer, &g_actionPickLock,
+        &g_actionPickLockMachine,  &g_actionWindowClear,      &g_actionBreacherShotgun, &g_actionTecTorch,
+        &g_actionWaitForGoCode,    &g_actionWaitForSync,      &g_actionInteract};
+    for (const dk2ml::Enum* action : actions) {
+        if (action->Resolved() && type == static_cast<int>(action->Get()))
+            return true;
+    }
+    return false;
+}
+
+void RefreshFrameSnapshot()
+{
+    ++g_frameSerial;
+    g_snapshotEnemiesUsed = 0;
+    g_snapshotSurrenderedCount = 0;
+    g_snapshotActiveEnemyCount = 0;
+    g_snapshotAlliesUsed = 0;
+    g_doorWindowActionCount = 0;
+    if (!g_origin.Resolved() || !g_entityTemplate.Resolved() || !g_humanType.Resolved())
+        return;
+    EachHuman([&](void* human) {
+        if (!human || g_health(human) <= 0.0f)
+            return true;
+        void* tmpl = g_entityTemplate(human);
+        if (!tmpl)
+            return true;
+        const int type = g_humanType(tmpl);
+        if (type == g_goodguy.Get()) {
+            if (g_snapshotAlliesUsed < kSnapshotAllySlots) {
+                SnapshotAlly& ally = g_snapshotAllies[g_snapshotAlliesUsed++];
+                ally.human = human;
+                ally.pos = g_origin(human);
+            }
+            return true;
+        }
+        if (g_mode == RetentionMode::Off || type != g_badguy.Get())
+            return true;
+        if (g_hiddenInFOW.Resolved() && g_hiddenInFOW(human))
+            return true;
+        if (g_snapshotEnemiesUsed >= kSnapshotEnemySlots)
+            return true;
+        SnapshotEnemy& enemy = g_snapshotEnemies[g_snapshotEnemiesUsed++];
+        enemy.human = human;
+        enemy.pos = g_origin(human);
+        enemy.surrendered = (g_isSurrendered.Resolved() && g_isSurrendered(human)) ||
+                            (g_isControlable.Resolved() && g_isControlable(human));
+        if (enemy.surrendered)
+            ++g_snapshotSurrenderedCount;
+        else
+            ++g_snapshotActiveEnemyCount;
+        return true;
+    });
+    if (g_actionWPList && g_awpHead.Resolved() && g_awpNext.Resolved() && g_awpOwner.Resolved() &&
+        g_actionWPData.Resolved()) {
+        void* list = g_actionWPList.Address();
+        void* sentinel = g_awpHead(list);
+        void* node = g_awpNext(list);
+        for (int i = 0; node && node != sentinel && i < 1024; ++i) {
+            void* awp = g_awpOwner(node);
+            node = g_awpNext(node);
+            if (!awp)
+                continue;
+            const ActionWPData& action = g_actionWPData(awp);
+            if (!IsDoorWindowActionType(action.type))
+                continue;
+            if (g_doorWindowActionCount < kDoorWindowActionSlots) {
+                DoorWindowActionMarker& marker = g_doorWindowActions[g_doorWindowActionCount++];
+                marker.ownerId = action.ownerId;
+                marker.actionType = action.type;
+                marker.origin = action.origin;
+            }
+        }
+    }
+}
+
+int FrameGoodGuyCount()
+{
+    return g_snapshotAlliesUsed;
+}
+
+const void* FrameGoodGuyAt(int index)
+{
+    if (index < 0 || index >= g_snapshotAlliesUsed)
+        return nullptr;
+    return g_snapshotAllies[index].human;
+}
+
+TrooperStanceCache* FindTrooperStance(const void* human)
+{
+    if (!human)
+        return nullptr;
+    for (TrooperStanceCache& state : g_trooperStance) {
+        if (state.valid && state.human == human)
+            return &state;
+    }
+    return nullptr;
+}
+
+void SetCachedStance(const void* human, StanceTier tier, const StanceSetInfo* info)
+{
+    if (!human)
+        return;
+    constexpr uint32_t kFreshFrames = 2;
+    TrooperStanceCache* state = FindTrooperStance(human);
+    if (!state) {
+        if (tier == StanceTier::None)
+            return;
+        for (TrooperStanceCache& slot : g_trooperStance) {
+            if (!slot.valid || g_frameSerial - slot.lastSeen > kFreshFrames) {
+                state = &slot;
+                break;
+            }
+        }
+    }
+    if (!state)
+        return;
+    state->human = human;
+    state->tier = tier;
+    state->info = tier == StanceTier::Lock ? info : nullptr;
+    state->lastSeen = g_frameSerial;
+    state->valid = true;
+}
+
+bool GetCachedStance(const void* human, StanceTier* tierOut, const StanceSetInfo** infoOut)
+{
+    constexpr uint32_t kFreshFrames = 2;
+    TrooperStanceCache* state = FindTrooperStance(human);
+    if (!state || g_frameSerial - state->lastSeen > kFreshFrames)
+        return false;
+    if (tierOut)
+        *tierOut = state->tier;
+    if (infoOut)
+        *infoOut = state->info;
+    return true;
+}
+
+const StanceSetInfo* GetCachedStanceInfo(const void* human)
+{
+    StanceTier tier = StanceTier::None;
+    const StanceSetInfo* info = nullptr;
+    if (!GetCachedStance(human, &tier, &info) || tier != StanceTier::Lock)
+        return nullptr;
+    return info;
+}
+
 void InitStanceHashes()
 {
     g_styleSeed = static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
     g_pistolHash = Fnv1a("pistol");
+    g_rifleHash = Fnv1a("rifle");
     for (StanceSetInfo& entry : g_sets) {
         entry.hash = Fnv1a(entry.name);
         entry.set = nullptr;
@@ -554,6 +761,19 @@ void InitStanceHashes()
     for (PistolFamilyCacheEntry& entry : g_pistolFamilyCache)
         entry = PistolFamilyCacheEntry{};
     g_pistolFamilyCacheNext = 0;
+    for (SnapshotEnemy& enemy : g_snapshotEnemies)
+        enemy = SnapshotEnemy{};
+    g_snapshotEnemiesUsed = 0;
+    g_snapshotSurrenderedCount = 0;
+    for (SnapshotAlly& ally : g_snapshotAllies)
+        ally = SnapshotAlly{};
+    g_snapshotAlliesUsed = 0;
+    g_doorWindowActionCount = 0;
+    for (WindowLatch& latch : g_windowLatch)
+        latch = WindowLatch{};
+    for (TrooperStanceCache& state : g_trooperStance)
+        state = TrooperStanceCache{};
+    g_frameSerial = 0;
     for (CoverCacheEntry& entry : g_coverCache)
         entry = CoverCacheEntry{};
     for (TargetChoice& choice : g_targetChoice)
@@ -594,6 +814,354 @@ const StanceSetInfo* GetStanceSet(StanceTier tier, MeleeVariant variant, bool co
     if (g_poseStyle == PoseStyle::V2) {
         if (const StanceSetInfo* s = tryPose(kClassicFist))
             return s;
+    }
+    return nullptr;
+}
+
+namespace {
+constexpr float kRifleAutoTeammateRangeSq = 2.0f * 2.0f;
+constexpr float kRifleAutoTeammateExitRangeSq = 2.2f * 2.2f;
+constexpr float kRifleAutoTeammateHalfWidth = 0.75f;
+constexpr float kRifleAutoTeammateExitHalfWidth = 0.95f;
+bool g_loggedRifleAutoMissingDirection = false;
+bool g_loggedRifleAutoMissingCrouch = false;
+
+bool CurrentCommandIs(const void* human, const dk2ml::Enum& command)
+{
+    return g_currentCommand.Resolved() && command.Resolved() &&
+           g_currentCommand(human) == static_cast<int>(command.Get());
+}
+
+// Auto checks the intended aim direction immediately (m_targetAimDirection); m_aimDirection is lerped per frame and
+// visibly delays stance triggers while turning.
+bool GetRifleAutoDirection(const void* human, Vec3* out)
+{
+    if (!human || !out)
+        return false;
+    Vec3 v{};
+    if (g_targetAimDirection.Resolved()) {
+        v = g_targetAimDirection(human);
+        if (v.x * v.x + v.z * v.z > 1e-4f) {
+            *out = v;
+            return true;
+        }
+    }
+    if (g_aimDirection.Resolved()) {
+        v = g_aimDirection(human);
+        if (v.x * v.x + v.z * v.z > 1e-4f) {
+            *out = v;
+            return true;
+        }
+    }
+    if (g_entityForward.Resolved()) {
+        v = g_entityForward(human);
+        if (v.x * v.x + v.z * v.z > 1e-4f) {
+            *out = v;
+            return true;
+        }
+    }
+    return false;
+}
+
+// 2D ray corridor along the muzzle direction; geometric only so Auto stays off the raycast hot path.
+bool HasTeammateInMuzzleLine(const void* self, bool exitHysteresis)
+{
+    if (!self || !g_origin.Resolved())
+        return false;
+    Vec3 dir{};
+    if (!GetRifleAutoDirection(self, &dir)) {
+        if (!g_targetAimDirection.Resolved() && !g_aimDirection.Resolved() && !g_entityForward.Resolved() &&
+            !g_loggedRifleAutoMissingDirection) {
+            g_loggedRifleAutoMissingDirection = true;
+            if (g_api)
+                g_api->Log("rifleStyle 'auto' disabled: missing aim/forward direction");
+        }
+        return false;
+    }
+    const float dirLen = std::sqrt(dir.x * dir.x + dir.z * dir.z);
+    if (dirLen < 1e-4f)
+        return false;
+    const float halfWidth = exitHysteresis ? kRifleAutoTeammateExitHalfWidth : kRifleAutoTeammateHalfWidth;
+    const float maxDistSq = exitHysteresis ? kRifleAutoTeammateExitRangeSq : kRifleAutoTeammateRangeSq;
+    const Vec3 p = g_origin(self);
+    for (int i = 0; i < g_snapshotAlliesUsed; ++i) {
+        const SnapshotAlly& ally = g_snapshotAllies[i];
+        if (!ally.human || ally.human == self)
+            continue;
+        const float dx = ally.pos.x - p.x;
+        const float dz = ally.pos.z - p.z;
+        if (dx * dx + dz * dz > maxDistSq)
+            continue;
+        const float along = (dir.x * dx + dir.z * dz) / dirLen;
+        if (along <= 0.05f)
+            continue;
+        const float lateral = std::fabs(dir.x * dz - dir.z * dx) / dirLen;
+        if (lateral <= halfWidth)
+            return true;
+    }
+    return false;
+}
+
+bool HasVisibleActiveThreat(const void* self, bool includeAimCone)
+{
+    if (!self || !g_origin.Resolved() || g_snapshotActiveEnemyCount == 0)
+        return false;
+    Vec3 dir{};
+    const bool hasDir = includeAimCone && GetRifleAutoDirection(self, &dir);
+    const float dirLen = hasDir ? std::sqrt(dir.x * dir.x + dir.z * dir.z) : 0.0f;
+    constexpr float kAimConeCos = 0.90630779f; // 25 deg
+    constexpr float kAimConeRangeSq = 18.0f * 18.0f;
+    constexpr int kMaxCandidates = 8;
+    struct Candidate {
+        const SnapshotEnemy* enemy;
+        float distSq;
+    };
+    Candidate candidates[kMaxCandidates];
+    int count = 0;
+    const Vec3 p = g_origin(self);
+    for (int i = 0; i < g_snapshotEnemiesUsed; ++i) {
+        const SnapshotEnemy& e = g_snapshotEnemies[i];
+        if (e.surrendered)
+            continue;
+        const float dx = e.pos.x - p.x;
+        const float dz = e.pos.z - p.z;
+        const float distSq = dx * dx + dz * dz;
+        bool eligible = distSq <= g_closeExitSq;
+        if (!eligible && hasDir && distSq >= 1e-6f && distSq <= kAimConeRangeSq &&
+            (dir.x * dx + dir.z * dz) / (dirLen * std::sqrt(distSq)) >= kAimConeCos) {
+            eligible = true;
+        }
+        if (!eligible)
+            continue;
+        if (count < kMaxCandidates) {
+            candidates[count++] = {&e, distSq};
+        } else {
+            int farthest = 0;
+            for (int j = 1; j < count; ++j) {
+                if (candidates[j].distSq > candidates[farthest].distSq)
+                    farthest = j;
+            }
+            if (distSq < candidates[farthest].distSq)
+                candidates[farthest] = {&e, distSq};
+        }
+    }
+    for (int i = 0; i < count; ++i) {
+        if (HasLineOfSightFrom(p, candidates[i].enemy->human, candidates[i].enemy->pos))
+            return true;
+    }
+    return false;
+}
+
+bool HasSurrenderedTargetInFront(const void* self, bool exitHysteresis)
+{
+    if (!self || g_snapshotSurrenderedCount == 0 || !g_origin.Resolved())
+        return false;
+    const Vec3 p = g_origin(self);
+    Vec3 fwd{};
+    if (!GetRifleAutoDirection(self, &fwd))
+        return false;
+    const float fwdLen = std::sqrt(fwd.x * fwd.x + fwd.z * fwd.z);
+    if (fwdLen < 1e-4f)
+        return false;
+    const float facingDot = exitHysteresis ? 0.8660254f : kSurrenderFacingDot; // 30 deg exit / 20 deg enter
+    const float maxDistSq = exitHysteresis ? g_closeExitSq : g_closeRangeSq;
+    for (int i = 0; i < g_snapshotEnemiesUsed; ++i) {
+        const SnapshotEnemy& e = g_snapshotEnemies[i];
+        if (!e.surrendered)
+            continue;
+        const float dx = e.pos.x - p.x;
+        const float dz = e.pos.z - p.z;
+        const float distSq = dx * dx + dz * dz;
+        if (distSq < 1e-6f || distSq > maxDistSq)
+            continue;
+        const float dist = std::sqrt(distSq);
+        if ((fwd.x * dx + fwd.z * dz) / (fwdLen * dist) < facingDot)
+            continue;
+        if (HasLineOfSightFrom(p, e.human, e.pos))
+            return true;
+    }
+    return false;
+}
+
+bool IsWindowActionType(int type)
+{
+    return (g_actionJumpThroughWindow.Resolved() &&
+            type == static_cast<int>(g_actionJumpThroughWindow.Get())) ||
+           (g_actionWindowClear.Resolved() &&
+            type == static_cast<int>(g_actionWindowClear.Get()));
+}
+
+WindowLatch* FindWindowLatch(const void* human)
+{
+    if (!human)
+        return nullptr;
+    for (WindowLatch& latch : g_windowLatch) {
+        if (latch.valid && latch.human == human)
+            return &latch;
+    }
+    return nullptr;
+}
+
+void RememberWindowLatch(const void* human, const Vec3& pos)
+{
+    WindowLatch* target = FindWindowLatch(human);
+    if (!target) {
+        for (WindowLatch& latch : g_windowLatch) {
+            if (!latch.valid || g_frameSerial - latch.lastFrame > 120) {
+                target = &latch;
+                break;
+            }
+        }
+    }
+    if (!target)
+        return;
+    target->human = human;
+    target->pos = pos;
+    target->lastFrame = g_frameSerial;
+    target->valid = true;
+}
+
+bool IsNearPoint(const Vec3& a, const Vec3& b)
+{
+    const float dx = a.x - b.x;
+    const float dz = a.z - b.z;
+    const float dy = a.y - b.y;
+    return dx * dx + dz * dz <= 1.44f && std::fabs(dy) <= 1.5f;
+}
+
+void RefreshWindowLatchForHuman(const void* human, const Vec3& p)
+{
+    if (WindowLatch* existing = FindWindowLatch(human)) {
+        if (!IsNearPoint(p, existing->pos)) {
+            existing->valid = false;
+            existing->human = nullptr;
+        } else {
+            existing->lastFrame = g_frameSerial;
+        }
+    }
+    if (g_doorWindowActionCount == 0)
+        return;
+    const uint32_t id = g_entityId.Resolved() ? g_entityId(human) : 0;
+    for (int i = 0; i < g_doorWindowActionCount; ++i) {
+        const DoorWindowActionMarker& marker = g_doorWindowActions[i];
+        if (!IsWindowActionType(marker.actionType))
+            continue;
+        const bool owned = id != 0 && marker.ownerId == id;
+        if (!owned && !IsNearPoint(p, marker.origin))
+            continue;
+        RememberWindowLatch(human, marker.origin);
+        return;
+    }
+}
+
+bool HasWindowLatchNear(const void* human, const Vec3& p)
+{
+    WindowLatch* latch = FindWindowLatch(human);
+    if (!latch)
+        return false;
+    if (!IsNearPoint(p, latch->pos)) {
+        latch->valid = false;
+        latch->human = nullptr;
+        return false;
+    }
+    latch->lastFrame = g_frameSerial;
+    return true;
+}
+
+bool HasDoorWindowActionMarker(const void* human, bool exitHysteresis)
+{
+    if (!human || !g_origin.Resolved())
+        return false;
+    const Vec3 p = g_origin(human);
+    Vec3 fwd{};
+    const bool hasForward = GetRifleAutoDirection(human, &fwd);
+    const float fwdLen = hasForward ? std::sqrt(fwd.x * fwd.x + fwd.z * fwd.z) : 0.0f;
+    const uint32_t id = g_entityId.Resolved() ? g_entityId(human) : 0;
+    for (int i = 0; i < g_doorWindowActionCount; ++i) {
+        const DoorWindowActionMarker& marker = g_doorWindowActions[i];
+        const bool owned = id != 0 && marker.ownerId == id;
+        const float dx = marker.origin.x - p.x;
+        const float dz = marker.origin.z - p.z;
+        const float dy = marker.origin.y - p.y;
+        const float distSq = dx * dx + dz * dz;
+        const bool near = distSq <= 1.44f && std::fabs(dy) <= 1.5f;
+        if (!owned && !near)
+            continue;
+        const bool matched = exitHysteresis || !hasForward || distSq <= 1e-4f ||
+                             (fwd.x * dx + fwd.z * dz) / (fwdLen * std::sqrt(distSq)) >= 0.0f;
+        if (!matched)
+            continue;
+        if (IsWindowActionType(marker.actionType))
+            RememberWindowLatch(human, marker.origin);
+        return true;
+    }
+    return exitHysteresis && HasWindowLatchNear(human, p);
+}
+
+bool RifleAutoFiring(const void* human)
+{
+    if (!human)
+        return false;
+    if (g_justFiredWeapon.Resolved() && g_justFiredWeapon(human))
+        return true;
+    if (g_usingBlindfire.Resolved() && g_usingBlindfire(human))
+        return true;
+    if (CurrentCommandIs(human, g_cmdShoot) || CurrentCommandIs(human, g_cmdSuppression))
+        return true;
+    const bool ads = g_isAimingDownSights.Resolved() && g_isAimingDownSights(human);
+    return HasVisibleActiveThreat(human, ads);
+}
+} // namespace
+
+const StanceSetInfo* GetRifleStanceSet(const void* human)
+{
+    if (g_rifleStyle == RifleStyle::Off)
+        return nullptr;
+    if (g_rifleStyle == RifleStyle::Port)
+        return TrySet(kRiflePort);
+    if (g_rifleStyle == RifleStyle::Random && human && StyleBit(human, 3)) {
+        if (const StanceSetInfo* port = TrySet(kRiflePort))
+            return port;
+    }
+    return TrySet(kRifleHip);
+}
+
+const StanceSetInfo* GetRifleAutoStanceSet(const void* human, bool exitHysteresis, RifleAutoReason* reasonOut)
+{
+    if (reasonOut)
+        *reasonOut = RifleAutoReason::None;
+    if (g_mode == RetentionMode::Off || g_rifleStyle != RifleStyle::Auto || !human)
+        return nullptr;
+    if (!g_isCrouched.Resolved()) {
+        if (!g_loggedRifleAutoMissingCrouch) {
+            g_loggedRifleAutoMissingCrouch = true;
+            if (g_api)
+                g_api->Log("rifleStyle 'auto' disabled: missing Human_Client::m_isCrouched");
+        }
+        return nullptr;
+    }
+    const bool crouched = g_isCrouched(human);
+    if (g_origin.Resolved())
+        RefreshWindowLatchForHuman(human, g_origin(human));
+    if (RifleAutoFiring(human)) {
+        if (reasonOut)
+            *reasonOut = RifleAutoReason::Firing;
+        return nullptr;
+    }
+    if (HasSurrenderedTargetInFront(human, exitHysteresis)) {
+        if (reasonOut)
+            *reasonOut = RifleAutoReason::Hvt;
+        return TrySet(kRifleHip);
+    }
+    if (HasTeammateInMuzzleLine(human, exitHysteresis)) {
+        if (reasonOut)
+            *reasonOut = RifleAutoReason::Teammate;
+        return crouched ? TrySet(kRifleHip) : TrySet(kRiflePort);
+    }
+    if (HasDoorWindowActionMarker(human, exitHysteresis)) {
+        if (reasonOut)
+            *reasonOut = RifleAutoReason::DoorWindow;
+        return crouched ? TrySet(kRifleHip) : TrySet(kRiflePort);
     }
     return nullptr;
 }
@@ -778,26 +1346,23 @@ bool PostPushAimDirection(const void* self, Vec3* dir)
         return false;
     }
     const Vec3 p = g_origin(self);
-    void* best = nullptr;
+    const SnapshotEnemy* best = nullptr;
     float bestDistSq = 2.8f * 2.8f;
-    EachHuman([&](void* other) {
-        if (other == self || g_health(other) <= 0.0f)
-            return true;
-        void* tmpl = g_entityTemplate(other);
-        if (!tmpl || g_humanType(tmpl) != g_badguy.Get())
-            return true;
-        if (g_hiddenInFOW.Resolved() && g_hiddenInFOW(other))
-            return true;
-        const Vec3 q = g_origin(other);
+    for (int i = 0; i < g_snapshotEnemiesUsed; ++i) {
+        const SnapshotEnemy& enemy = g_snapshotEnemies[i];
+        if (g_health(enemy.human) <= 0.0f)
+            continue;
+        if (g_hiddenInFOW.Resolved() && g_hiddenInFOW(enemy.human))
+            continue;
+        const Vec3& q = enemy.pos;
         const float dx = q.x - p.x;
         const float dz = q.z - p.z;
         const float distSq = dx * dx + dz * dz;
-        if (distSq < bestDistSq && HasLineOfSightTo(self, other)) {
+        if (distSq < bestDistSq && HasLineOfSightFrom(p, enemy.human, q)) {
             bestDistSq = distSq;
-            best = other;
+            best = &enemy;
         }
-        return true;
-    });
+    }
     if (!best) {
         state->human = nullptr;
         state->startMs = 0;
@@ -805,7 +1370,7 @@ bool PostPushAimDirection(const void* self, Vec3* dir)
         state->started = false;
         return false;
     }
-    const Vec3 q = g_origin(best);
+    const Vec3& q = best->pos;
     const Vec3 aim{q.x - p.x, (q.y + 1.0f) - (p.y + 1.8f), q.z - p.z};
     const float len = std::sqrt(aim.x * aim.x + aim.y * aim.y + aim.z * aim.z);
     if (len < 1e-4f)
@@ -815,7 +1380,7 @@ bool PostPushAimDirection(const void* self, Vec3* dir)
     dir->z = aim.z / len;
     if (!g_loggedPostPushAim) {
         g_loggedPostPushAim = true;
-        g_api->Log("post-push aim active");
+        DebugLog("post-push aim active");
     }
     return true;
 }
@@ -843,4 +1408,10 @@ bool IsPistolFamilyHashed(const HashedString& hs)
     g_pistolFamilyCache[g_pistolFamilyCacheNext] = PistolFamilyCacheEntry{hs.m_hash, isPistol};
     g_pistolFamilyCacheNext = (g_pistolFamilyCacheNext + 1) % kPistolFamilyCacheEntries;
     return isPistol;
+}
+
+bool IsRifleFamilyHashed(const HashedString& hs)
+{
+    // Exact match only: shotgun/rpg/crowbar sets inherit rifle but keep vanilla support.
+    return hs.m_hash != 0 && hs.m_hash == g_rifleHash;
 }

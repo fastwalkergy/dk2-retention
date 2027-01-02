@@ -11,7 +11,7 @@
 #include "gameplay/Settings.h"
 #include "gameplay/Stance.h"
 
-DK2ML_PLUGIN_MANIFEST(1, "Close Retention - CQB Pistol Stance", PLUGIN_VERSION, "", "", 116);
+DK2ML_PLUGIN_MANIFEST(1, "Close Retention - CQB Stance", PLUGIN_VERSION, "", "", 116);
 
 extern "C" DK2ML_EXPORT int DK2ML_PluginInit(const DK2ML_API* api, const DK2ML_PluginInfo* info)
 {
@@ -30,6 +30,7 @@ extern "C" DK2ML_EXPORT int DK2ML_PluginInit(const DK2ML_API* api, const DK2ML_P
         if (hookResult != 0)
             return hookResult;
 
+        RegisterSettingsOptions(api);
         g_ready = true;
         api->Log("ready (%s, built %s)", PLUGIN_VERSION, PLUGIN_BUILD_TIME);
         return 0;

@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 
 #include "game/Game.h"
 #include "gameplay/Settings.h"
@@ -30,10 +31,10 @@ const char* TierName(StanceTier tier)
 void LogTierChange(StanceTier from, StanceTier to, const char* source, float dSq)
 {
     if (dSq < 0.0f || dSq > 1e20f) {
-        g_api->Log("stance %s -> %s (%s, no nearby enemy)", TierName(from), TierName(to), source);
+        DebugLog("stance %s -> %s (%s, no nearby enemy)", TierName(from), TierName(to), source);
     } else {
-        g_api->Log("stance %s -> %s (%s, nearest visible enemy %.2f m)", TierName(from), TierName(to), source,
-                   std::sqrt(dSq));
+        DebugLog("stance %s -> %s (%s, nearest visible enemy %.2f m)", TierName(from), TierName(to), source,
+                 std::sqrt(dSq));
     }
 }
 
@@ -43,7 +44,7 @@ void LogTierChange(StanceTier from, StanceTier to, const char* source, float dSq
 int SetAnimationSetPre(DK2ML_Regs* regs, void*)
 {
     regs->scratch[0] = 0;
-    if (!g_ready || !g_equipAnimSet.Resolved())
+    if (!g_ready || !g_equipAnimSet.Resolved() || g_mode == RetentionMode::Off)
         return DK2ML_CALL_ORIGINAL;
     const void* human = reinterpret_cast<const void*>(dk2ml::Arg<uint64_t>(regs, 0));
     if (!IsGoodGuyHuman(human))
@@ -52,46 +53,72 @@ int SetAnimationSetPre(DK2ML_Regs* regs, void*)
     const void* eq2 = reinterpret_cast<const void*>(dk2ml::Arg<uint64_t>(regs, 2));
     if (!eq1 && !eq2)
         return DK2ML_CALL_ORIGINAL;
-    if (eq1 && eq2 && eq1 != eq2)
-        return DK2ML_CALL_ORIGINAL;
-    if (IsExcludedWeapon(eq1) || IsExcludedWeapon(eq2) || g_mode == RetentionMode::Off)
-        return DK2ML_CALL_ORIGINAL;
-    const void* tmpl = eq1 ? eq1 : eq2;
-    const HashedString& cur = g_equipAnimSet(tmpl);
-    if (!IsPistolFamilyHashed(cur))
-        return DK2ML_CALL_ORIGINAL;
-    StanceTier currentTier = StanceTier::None;
-    if (g_pAnimSet.Resolved()) {
-        void* curSet = g_pAnimSet(const_cast<void*>(human));
-        currentTier = StanceTierOfSet(curSet);
+    if (eq1 && eq2 && eq1 != eq2) {
+        const HashedString& s1 = g_equipAnimSet(eq1);
+        const HashedString& s2 = g_equipAnimSet(eq2);
+        if (s1.m_pString && s2.m_pString) {
+            const size_t l1 = std::strlen(s1.m_pString);
+            const size_t l2 = std::strlen(s2.m_pString);
+            if (l1 + l2 + 2 > 160)
+                return DK2ML_CALL_ORIGINAL;
+            char combined[160];
+            std::memcpy(combined, s1.m_pString, l1);
+            combined[l1] = '_';
+            std::memcpy(combined + l1 + 1, s2.m_pString, l2);
+            combined[l1 + l2 + 1] = '\0';
+            HashedString combinedHs{combined, Fnv1a(combined), 0};
+            if (LookupSet(combinedHs))
+                return DK2ML_CALL_ORIGINAL;
+        }
     }
-    float distSq = -1.0f;
-    const StanceTier tier = EvaluateStanceTier(human, currentTier, &distSq);
-    if (tier == StanceTier::None)
-        return DK2ML_CALL_ORIGINAL;
-    const StanceSetInfo* info = GetStanceSet(tier, TrooperMeleeVariant(human), ShouldUseCoverStance(human));
-    if (!info)
-        return DK2ML_CALL_ORIGINAL;
-    if (t_savedAnimSetDepth >= kMaxSavedAnimSets)
+    const StanceSetInfo* info = GetCachedStanceInfo(human);
+    if (!info || !info->set)
         return DK2ML_CALL_ORIGINAL;
 
-    HashedString orig = cur;
-    const int slot = t_savedAnimSetDepth;
-    SavedEquipAnimationSet& saved = t_savedAnimSets[slot];
-    saved.tmpl = tmpl;
-    saved.hs = orig;
-    ++t_savedAnimSetDepth;
-    HashedString& target = g_equipAnimSet(const_cast<void*>(tmpl));
-    target.m_pString = info->name;
-    target.m_hash = info->hash;
-    target.pad = 0;
-    regs->scratch[0] = static_cast<uint64_t>(slot + 1);
+    struct PendingTemplate {
+        const void* tmpl;
+        HashedString orig;
+    };
+    PendingTemplate pending[2];
+    int pendingCount = 0;
+    auto collect = [&](const void* eq) {
+        if (!eq || pendingCount >= 2)
+            return;
+        if (IsExcludedWeapon(eq))
+            return;
+        const HashedString& cur = g_equipAnimSet(eq);
+        if (cur.m_hash == info->hash)
+            return;
+        if (!IsPistolFamilyHashed(cur) && !IsRifleFamilyHashed(cur))
+            return;
+        for (int i = 0; i < pendingCount; ++i) {
+            if (pending[i].tmpl == eq)
+                return;
+        }
+        pending[pendingCount].tmpl = eq;
+        pending[pendingCount].orig = cur;
+        ++pendingCount;
+    };
+    collect(eq1);
+    collect(eq2);
+    if (pendingCount == 0 || t_savedAnimSetDepth + pendingCount > kMaxSavedAnimSets)
+        return DK2ML_CALL_ORIGINAL;
+
+    const int startSlot = t_savedAnimSetDepth;
+    for (int i = 0; i < pendingCount; ++i) {
+        SavedEquipAnimationSet& saved = t_savedAnimSets[t_savedAnimSetDepth++];
+        saved.tmpl = pending[i].tmpl;
+        saved.hs = pending[i].orig;
+        HashedString& target = g_equipAnimSet(const_cast<void*>(pending[i].tmpl));
+        target.m_pString = info->name;
+        target.m_hash = info->hash;
+        target.pad = 0;
+    }
+    regs->scratch[0] = static_cast<uint64_t>(startSlot + 1);
     if (!g_loggedSwap) {
         g_loggedSwap = true;
-        g_api->Log("close-range retention swap active (%s)", info->name);
+        DebugLog("close-range retention swap active (%s)", info->name);
     }
-    if (tier != currentTier)
-        LogTierChange(currentTier, tier, "equip-refresh", distSq);
     return DK2ML_CALL_ORIGINAL;
 }
 
@@ -126,7 +153,7 @@ void HealStaleEquipAnimSets()
     t_savedAnimSetDepth = 0;
     if (!g_loggedStaleRestore && g_api) {
         g_loggedStaleRestore = true;
-        g_api->Log("stale animation set template restored");
+        DebugLog("stale animation set template restored");
     }
 }
 
@@ -283,7 +310,7 @@ int AimUpdatePre(DK2ML_Regs* regs, void*)
     g_aimDirection(human) = state->dir;
     if (!postPushAim && !g_loggedSurrenderAim) {
         g_loggedSurrenderAim = true;
-        g_api->Log("surrendered-target aim active");
+        DebugLog("surrendered-target aim active");
     }
     return DK2ML_CALL_ORIGINAL;
 }
@@ -299,44 +326,94 @@ int MeleeQueuePre(DK2ML_Regs* regs, void*)
 void OnFrame(const DK2ML_Event*, void*)
 {
     HealStaleEquipAnimSets();
-    if (!g_ready || !g_ChangeAnimationSet || !g_pAnimSet.Resolved() || !g_equippedItem.Resolved())
+    if (!g_ready)
         return;
-    EachHuman([&](void* human) {
-        if (!IsGoodGuyHuman(human) || g_health(human) <= 0.0f)
-            return true;
+    RefreshFrameSnapshot();
+    if (!g_ChangeAnimationSet || !g_pAnimSet.Resolved() || !g_equippedItem.Resolved())
+        return;
+    const int goodCount = FrameGoodGuyCount();
+    for (int i = 0; i < goodCount; ++i) {
+        void* human = const_cast<void*>(FrameGoodGuyAt(i));
+        if (!human)
+            continue;
         void* item = g_equippedItem(human);
-        if (!item || IsExcludedWeapon(item))
-            return true;
+        if (!item || IsExcludedWeapon(item)) {
+            SetCachedStance(human, StanceTier::None, nullptr);
+            continue;
+        }
         const HashedString& as = g_equipAnimSet(item);
-        if (!IsPistolFamilyHashed(as))
-            return true;
-        if (PostPushAimBusy(human))
-            return true;
+        const bool pistol = IsPistolFamilyHashed(as);
+        const bool rifleStyleOn = g_rifleStyle != RifleStyle::Off;
+        const bool rifle = !pistol && rifleStyleOn && IsRifleFamilyHashed(as);
+        if (!pistol && !rifle) {
+            SetCachedStance(human, StanceTier::None, nullptr);
+            continue;
+        }
+        if (pistol && PostPushAimBusy(human)) {
+            StanceTier heldTier = StanceTier::None;
+            const StanceSetInfo* heldInfo = nullptr;
+            if (GetCachedStance(human, &heldTier, &heldInfo))
+                SetCachedStance(human, heldTier, heldInfo);
+            continue;
+        }
+        const bool rifleAuto = rifle && g_rifleStyle == RifleStyle::Auto && g_mode != RetentionMode::Off;
         void* curSet = g_pAnimSet(human);
         if (!curSet)
-            return true;
+            continue;
         const StanceTier currentTier = StanceTierOfSet(curSet);
+        StanceTier prevTier = StanceTier::None;
+        const StanceSetInfo* prevInfo = nullptr;
+        const bool hadState = GetCachedStance(human, &prevTier, &prevInfo);
         float distSq = -1.0f;
-        const StanceTier wantTier = EvaluateStanceTier(human, currentTier, &distSq);
-        if (wantTier != currentTier)
-            LogTierChange(currentTier, wantTier, "frame", distSq);
+        StanceTier wantTier = StanceTier::None;
+        const StanceSetInfo* info = nullptr;
+        RifleAutoReason autoReason = RifleAutoReason::None;
+        if (rifleAuto) {
+            info = GetRifleAutoStanceSet(human, hadState && prevTier == StanceTier::Lock, &autoReason);
+            wantTier = info ? StanceTier::Lock : StanceTier::None;
+        } else {
+            wantTier = EvaluateStanceTier(human, currentTier, &distSq);
+            if (wantTier != StanceTier::None)
+                info = pistol ? GetStanceSet(wantTier, TrooperMeleeVariant(human), ShouldUseCoverStance(human))
+                              : GetRifleStanceSet(human);
+        }
+        const StanceTier logFrom = hadState ? prevTier : currentTier;
+        if (!rifleAuto && wantTier != logFrom)
+            LogTierChange(logFrom, wantTier, "frame", distSq);
+        SetCachedStance(human, wantTier, info);
         if (wantTier == StanceTier::None) {
             if (currentTier != StanceTier::None) {
                 HashedString copy{as.m_pString, as.m_hash, 0};
                 const void* original = LookupSet(copy);
                 if (original)
                     g_ChangeAnimationSet(human, original);
+                if (rifleAuto) {
+                    const uint32_t hid = g_entityId.Resolved() ? g_entityId(human) : 0;
+                    const Vec3 pos = g_origin.Resolved() ? g_origin(human) : Vec3{};
+                    DebugLog("stance clear -> vanilla (%s, human %u, pos %.2f,%.2f)",
+                             autoReason == RifleAutoReason::Firing ? "firing/combat" : "no-trigger", hid, pos.x,
+                             pos.z);
+                }
             }
-            return true;
+            continue;
         }
-        const StanceSetInfo* info = GetStanceSet(wantTier, TrooperMeleeVariant(human), ShouldUseCoverStance(human));
         if (info && info->set && info->set != curSet) {
             g_ChangeAnimationSet(human, info->set);
-            if (wantTier != currentTier)
-                g_api->Log("stance set -> %s", info->name);
+            if (!hadState || prevInfo != info) {
+                const uint32_t hid = g_entityId.Resolved() ? g_entityId(human) : 0;
+                const Vec3 pos = g_origin.Resolved() ? g_origin(human) : Vec3{};
+                if (rifleAuto && autoReason != RifleAutoReason::None) {
+                    const char* reason = autoReason == RifleAutoReason::Teammate ? "teammate"
+                                         : autoReason == RifleAutoReason::Hvt    ? "hvt"
+                                                                                 : "door-window";
+                    DebugLog("stance set -> %s (%s, human %u, pos %.2f,%.2f)", info->name, reason, hid, pos.x,
+                             pos.z);
+                } else {
+                    DebugLog("stance set -> %s (human %u, pos %.2f,%.2f)", info->name, hid, pos.x, pos.z);
+                }
+            }
         }
-        return true;
-    });
+    }
 }
 } // namespace
 

@@ -3,6 +3,7 @@ import os
 
 from retention_gen.config import GAME_DATA, MOD_ROOT
 from retention_gen.generator import generate_animations
+from retention_gen.rifle import validate_rifle_files
 from retention_gen.validate import validate_melee_files
 
 
@@ -18,6 +19,10 @@ def main():
     if errors:
         raise SystemExit("melee pose validation failed:\n" + "\n".join(errors))
     print("melee pose validation passed")
+    errors = validate_rifle_files(out_dir)
+    if errors:
+        raise SystemExit("rifle pose validation failed:\n" + "\n".join(errors))
+    print("rifle pose validation passed")
 
 
 if __name__ == "__main__":

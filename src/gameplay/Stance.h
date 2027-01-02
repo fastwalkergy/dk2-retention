@@ -4,6 +4,7 @@
 
 enum class StanceTier { None = 0, Lock = 1 };
 enum class MeleeVariant { Base, Fist, Whip };
+enum class RifleAutoReason { None, Teammate, Hvt, DoorWindow, Firing };
 
 struct StanceSetInfo {
     const char* name;
@@ -16,6 +17,9 @@ struct StanceSetInfo {
 void InitStanceHashes();
 const void* LookupSet(const HashedString& hs);
 const StanceSetInfo* GetStanceSet(StanceTier tier, MeleeVariant variant, bool cover = false);
+const StanceSetInfo* GetRifleStanceSet(const void* human);
+const StanceSetInfo* GetRifleAutoStanceSet(const void* human, bool exitHysteresis = false,
+                                           RifleAutoReason* reasonOut = nullptr);
 StanceTier StanceTierOfSet(const void* set);
 bool SurrenderedAimDirection(const void* self, Vec3* dir);
 StanceTier EvaluateStanceTier(const void* human, StanceTier currentTier, float* distSqOut = nullptr);
@@ -28,6 +32,13 @@ bool IsMeleeCommandActive(const void* human);
 void ResetAimEnhancementState(const void* human);
 bool IsGoodGuyHuman(const void* human);
 bool IsPistolFamilyHashed(const HashedString& hs);
+bool IsRifleFamilyHashed(const HashedString& hs);
+void RefreshFrameSnapshot();
+int FrameGoodGuyCount();
+const void* FrameGoodGuyAt(int index);
+void SetCachedStance(const void* human, StanceTier tier, const StanceSetInfo* info);
+bool GetCachedStance(const void* human, StanceTier* tierOut, const StanceSetInfo** infoOut);
+const StanceSetInfo* GetCachedStanceInfo(const void* human);
 
 template <typename Visit> void EachHuman(Visit visit)
 {

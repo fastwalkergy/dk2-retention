@@ -240,4 +240,127 @@
 		<Event frame="7"/>
 	</Animation>
 
+	<Animation name="retention_rifle_idle" loop="true">
+		<File name="data/animations/khm/retention/rifle_idle_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_walk_f" speedSyncWithUnit="2.4" loop="true">
+		<File name="data/animations/khm/retention/rifle_walk_front_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_walk_b" speedSyncWithUnit="2.4" loop="true">
+		<File name="data/animations/khm/retention/rifle_walk_back_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_walk_l" speedSyncWithUnit="1.5" loop="true">
+		<File name="data/animations/khm/retention/rifle_walk_left_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_walk_r" speedSyncWithUnit="1.5" loop="true">
+		<File name="data/animations/khm/retention/rifle_walk_right_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_fire" loop="false">
+		<File name="data/animations/khm/retention/rifle_fire_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_reload">
+		<File name="data/animations/khm/retention/rifle_reload_aim.khm"/>
+		<Event frame="6"/>
+	</Animation>
+
+	<Animation name="retention_rifle_crouch_idle" loop="true">
+		<File name="data/animations/khm/retention/rifle_crouch_idle_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body_crouched.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_crouch_walk" loop="true">
+		<File name="data/animations/khm/retention/rifle_crouch_walk_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body_crouched.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_crouch_walk_b" speed="-1.0" loop="true">
+		<File name="data/animations/khm/retention/rifle_crouch_walk_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body_crouched.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_crouch_down">
+		<File name="data/animations/khm/retention/rifle_crouch_transition_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body_crouched.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_crouch_up" speed="-1.0f">
+		<File name="data/animations/khm/retention/rifle_crouch_transition_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body_crouched.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_opendoor">
+		<File name="data/animations/khm/retention/rifle_door_open_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_opendoor_l">
+		<File name="data/animations/khm/retention/rifle_door_open_left_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_opendoor_r">
+		<File name="data/animations/khm/retention/rifle_door_open_right_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_idle" loop="true">
+		<File name="data/animations/khm/retention/rifle_port_idle_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_walk_f" speedSyncWithUnit="2.4" loop="true">
+		<File name="data/animations/khm/retention/rifle_port_walk_front_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_walk_b" speedSyncWithUnit="2.4" loop="true">
+		<File name="data/animations/khm/retention/rifle_port_walk_back_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_walk_l" speedSyncWithUnit="1.5" loop="true">
+		<File name="data/animations/khm/retention/rifle_port_walk_left_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_walk_r" speedSyncWithUnit="1.5" loop="true">
+		<File name="data/animations/khm/retention/rifle_port_walk_right_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_fire" loop="false">
+		<File name="data/animations/khm/retention/rifle_port_fire_aim.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_crouch_idle" loop="true">
+		<File name="data/animations/khm/retention/rifle_port_crouch_idle_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body_crouched.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_crouch_walk" loop="true">
+		<File name="data/animations/khm/retention/rifle_port_crouch_walk_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body_crouched.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_crouch_walk_b" speed="-1.0" loop="true">
+		<File name="data/animations/khm/retention/rifle_port_crouch_walk_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body_crouched.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_crouch_down">
+		<File name="data/animations/khm/retention/rifle_port_crouch_transition_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body_crouched.khm"/>
+	</Animation>
+
+	<Animation name="retention_rifle_port_crouch_up" speed="-1.0f">
+		<File name="data/animations/khm/retention/rifle_port_crouch_transition_aim.khm"/>
+		<Mask name="data/animations/khm/animation_masks/human_lower_body_crouched.khm"/>
+	</Animation>
+
 </Animations>

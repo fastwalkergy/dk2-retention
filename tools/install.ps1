@@ -62,4 +62,4 @@ Copy-Item $dll (Join-Path $target 'native') -Force
 
 $missing = 'dk2ml.dll', 'dbghelp.dll' | Where-Object { -not (Test-Path (Join-Path $GameDir $_)) }
 if ($missing) { Write-Warning "The Modloader isn't installed in $GameDir (missing: $($missing -join ', '))." }
-Write-Host "Installed to $target. Enable 'Close Retention - CQB Pistol Stance' in the in-game Mods menu; the loader logs to $GameDir\dk2ml.log."
+Write-Host "Installed to $target. Enable 'Close Retention - CQB Stance' in the in-game Mods menu; the loader logs to $GameDir\dk2ml.log."

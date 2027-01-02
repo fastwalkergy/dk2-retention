@@ -204,4 +204,39 @@
 		<Animation handle="melee" name="retention_v2c_melee_whip"/>
 	</AnimationSet>
 
+	<AnimationSet name="rifle_retention_hip" inherit="rifle">
+		<Animation handle="idle" name="retention_rifle_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_rifle_idle"/>
+		<Animation handle="walk" name="retention_rifle_walk_f"/>
+		<Animation handle="walk_b" name="retention_rifle_walk_b"/>
+		<Animation handle="strafe_l" name="retention_rifle_walk_l"/>
+		<Animation handle="strafe_r" name="retention_rifle_walk_r"/>
+		<Animation handle="fire" name="retention_rifle_fire"/>
+		<Animation handle="idle_crouch" name="retention_rifle_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_rifle_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_rifle_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_rifle_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_rifle_crouch_up"/>
+		<Animation handle="opendoor" name="retention_rifle_opendoor"/>
+		<Animation handle="opendoor_l" name="retention_rifle_opendoor_l"/>
+		<Animation handle="opendoor_r" name="retention_rifle_opendoor_r"/>
+		<Animation handle="reload" name="retention_rifle_reload"/>
+		<Animation handle="reloadempty" name="retention_rifle_reload"/>
+	</AnimationSet>
+
+	<AnimationSet name="rifle_retention_port" inherit="rifle">
+		<Animation handle="idle" name="retention_rifle_port_idle"/>
+		<Animation handle="ready_weapon_hack" name="retention_rifle_port_idle"/>
+		<Animation handle="walk" name="retention_rifle_port_walk_f"/>
+		<Animation handle="walk_b" name="retention_rifle_port_walk_b"/>
+		<Animation handle="strafe_l" name="retention_rifle_port_walk_l"/>
+		<Animation handle="strafe_r" name="retention_rifle_port_walk_r"/>
+		<Animation handle="fire" name="retention_rifle_port_fire"/>
+		<Animation handle="idle_crouch" name="retention_rifle_port_crouch_idle"/>
+		<Animation handle="walk_crouch" name="retention_rifle_port_crouch_walk"/>
+		<Animation handle="walk_crouch_b" name="retention_rifle_port_crouch_walk_b"/>
+		<Animation handle="crouch_down" name="retention_rifle_port_crouch_down"/>
+		<Animation handle="crouch_up" name="retention_rifle_port_crouch_up"/>
+	</AnimationSet>
+
 </AnimationSets>
